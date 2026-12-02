@@ -1,14 +1,24 @@
 ---
 title: learnMNIST vignette 1
 ---
+
 ```{r chk1}
 library(caret)
 library(dslabs)
 if (!exists("allm")) allm = read_mnist()
 str(allm)
 library(irlba)
-pca = prcomp_irlba(allm$train$images*1.0, 5)
-pairs(pca$x[,1:5], pch=".", col=factor(allm$train$labels))
+```
+```{r erica's code}
+#increase pca here 
+pca = prcomp_irlba(allm$train$images*1.0, 20)
+# Highlight digit 8 in pink and show all other digits in grey
+# I do this because I want to separate one digit from the others
+colors = ifelse(allm$train$labels == 8, "deeppink", "grey80")
+all8 = order(allm$train$labels == 8)
+pairs(pca$x[all8, 1:5], pch = ".", col = colors[all8], main = "Pink digit 8 is here")
+```
+```{r}
 library(cluster)
 cl1 = kmeans(pca$x, 10)
 table(cl1$cluster-1, allm$train$labels)
