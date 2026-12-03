@@ -25,6 +25,20 @@ m1 = glm(y~., data=mydf, family="binomial")
 summary(m1)
 boxplot(split(predict(m1, type="response"), mydf$y))
 ```
+
+# From Qinyu: New Section for my exploration:
+
+```{r}
+show_digit = function(v, main = "")
+  image(1:28, 1:28, matrix(v, 28, 28)[, 28:1], col = gray.colors(256, 1, 0),
+        axes = FALSE, xlab = "", ylab = "", main = main)
+centers = cl1$centers %*% t(pca$rotation) + matrix(pca$center, 10, 784, byrow = TRUE)
+par(mfrow = c(1, 10), mar = c(.5, .5, 1.5, .5))
+for (j in 1:10) show_digit(centers[j, ], paste0("cl", j - 1))
+sum(apply(table(cl1$cluster, allm$train$labels), 1, max)) / 60000
+
+```
+
 # From Isleta
 ```{r}
 par(mfrow=c(4,4), mar=c(3,2,2,2))
