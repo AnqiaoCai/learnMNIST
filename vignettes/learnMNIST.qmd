@@ -61,10 +61,107 @@ boxplot(
 Digits 6, 7, and 9 tend to receive higher predicted probabilities of being 4, especially digit 9. This suggests that the model has more difficulty distinguishing these digits from 4.
 
 ```{r dig}
-par(mfrow=c(4,4), mar=c(3,2,2,2))
+par(mfrow=c(4,4), mar=c(0.5,0.5,0.5,0.5))
+
 tail(order(predict(m1, type="response")), 16) -> inds
-for (i in 1:16)image(im1 <- matrix(allm$train$images[inds[i],], 28)[,28:1])
+
+for (i in 1:16)
+  image(matrix(allm$train$images[inds[i],], 28)[,28:1],
+        col=gray.colors(256),
+        axes=FALSE,
+        asp=1)
+
+par(mfrow=c(1,1))
 ```
+PCA with 20 principal components
+
+```{r}
+pca20 = prcomp_irlba(allm$train$images * 1.0, 20)
+cl20 = kmeans(pca20$x, 10)
+table(cl20$cluster-1, allm$train$labels)
+mydf20 = data.frame(
+  y = ifelse(allm$train$labels == 4, 1, 0),
+  pca20$x
+)
+
+m20 = glm(y~., data=mydf20, family="binomial")
+summary(m20)
+
+```
+Compare predicted probabilities (5 PCs vs. 20 PCs)
+```{r}
+par(mfrow=c(1,2))
+
+boxplot(split(predict(m1, type="response"), mydf$y),
+        main="5 PCs", ylim=c(0,1))
+
+boxplot(split(predict(m20, type="response"), mydf20$y),
+        main="20 PCs", ylim=c(0,1))
+
+par(mfrow=c(1,1))
+```
+```{r}
+#| fig-width: 8
+#| fig-height: 8
+
+par(mfrow=c(4,4), mar=c(0.5,0.5,0.5,0.5))
+
+inds20 = tail(order(predict(m20, type="response")), 16)
+
+for (i in 1:16)
+  image(matrix(allm$train$images[inds20[i],], 28)[,28:1],
+        col=gray.colors(256),
+        axes=FALSE,
+        asp=1)
+
+par(mfrow=c(1,1))
+```
+# From Yi Wang
+
+```{r}
+test5 = predict(pca, newdata=allm$test$images * 1.0)
+test20 = predict(pca20, newdata=allm$test$images * 1.0)
+
+test_y = ifelse(allm$test$labels == 4, 1, 0)
+
+pred5 = predict(m1, newdata=as.data.frame(test5),
+                type="response")
+
+pred20 = predict(m20, newdata=as.data.frame(test20),
+                 type="response")
+
+mean((pred5 > 0.5) == test_y)
+mean((pred20 > 0.5) == test_y)
+```
+
+
+In conclusion, the model with 20 PCs shows a clearer separation between digit 4 and other digits than the model with 5 PCs. The test accuracy also increases from 90.72% to 96.69%, suggesting that retaining more principal components helps the model better distinguish digit 4 and generalize to unseen data.
+
+
+Explore misclassified digits
+```{r}
+#| fig-width: 8
+#| fig-height: 8
+
+probs = predict(m20, type="response")
+non4 = which(mydf20$y == 0)
+inds_wrong = tail(non4[order(probs[non4])], 16)
+
+par(mfrow=c(4,4), mar=c(1,1,2,1))
+
+for (i in 1:16)
+  image(matrix(allm$train$images[inds_wrong[i],], 28)[,28:1],
+        col=gray.colors(256),
+        axes=FALSE,
+        asp=1,
+        main=allm$train$labels[inds_wrong[i]])
+
+par(mfrow=c(1,1))
+```
+
+
+
+
 
 # PR From Lynn Bi
 
