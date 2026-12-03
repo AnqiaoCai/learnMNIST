@@ -13,6 +13,7 @@ library(dslabs)
 if (!exists("allm")) allm = read_mnist()
 str(allm)
 library(irlba)
+
 pca = prcomp_irlba(allm$train$images*1.0, 5)
 pairs(pca$x[,1:5], pch=".", col=factor(allm$train$labels))
 library(cluster)
@@ -23,6 +24,27 @@ mydf = data.frame(y = ifelse(allm$train$labels==4, 1, 0), pca$x)
 m1 = glm(y~., data=mydf, family="binomial")
 summary(m1)
 boxplot(split(predict(m1, type="response"), mydf$y))
+```
+# From Isleta
+```{r}
+par(mfrow=c(4,4), mar=c(3,2,2,2))
+tail(order(predict(m1, type="response")), 16) -> inds
+for (i in 1:16)
+  image(im1 <- matrix(allm$train$images[inds[i],], 28)[,28:1])
+```
+
+I added a visualization of digits that the logistic regression model incorrectly classifies as digit 4.
+```{r}
+probs = predict(m1, type="response")
+wrong = which(allm$train$labels != 4 & probs >= 0.5)
+tail(wrong[order(probs[wrong])], 16) -> inds_wrong
+
+par(mfrow=c(4,4), mar=c(3,2,2,2))
+for (i in inds_wrong)
+  image(matrix(allm$train$images[i,], 28)[,28:1],
+        main=paste("Actual:", allm$train$labels[i],
+                   "Prob:", round(probs[i], 2)),
+        asp=1, axes=FALSE)
 ```
 
 # Here is material from Jialing Yuan
@@ -35,7 +57,9 @@ boxplot(
   ylab = "Predicted probability of being 4"
 )
 ```
-## Digits 6, 7, and 9 tend to receive higher predicted probabilities of being 4, especially digit 9. This suggests that the model has more difficulty distinguishing these digits from 4.
+
+Digits 6, 7, and 9 tend to receive higher predicted probabilities of being 4, especially digit 9. This suggests that the model has more difficulty distinguishing these digits from 4.
+
 ```{r dig}
 par(mfrow=c(4,4), mar=c(3,2,2,2))
 tail(order(predict(m1, type="response")), 16) -> inds
