@@ -25,6 +25,32 @@ m1 = glm(y~., data=mydf, family="binomial")
 summary(m1)
 boxplot(split(predict(m1, type="response"), mydf$y))
 ```
+# From Monicaa718 
+The PCs are the predictors in `m1`, so it helps to see what they are.
+Each PC is a vector of 784 pixel weights (`pca$rotation`), so it can be drawn
+as a 28 x 28 image, the same way as a digit.  Ink on a red pixel raises the
+PC score and ink on a blue pixel lowers it (the sign of a PC is arbitrary).
+
+```{r pcimg}
+#| fig-width: 8
+#| fig-height: 2
+# pca keeps only a few PCs, so divide by the variance of all 784 pixels,
+# not by sum(pca$sdev^2)
+pve = pca$sdev^2/pca$totalvar
+par(mfrow=c(1,5), mar=c(1,1,2,1))
+for (j in 1:5) {
+  w = matrix(pca$rotation[,j], 28)[,28:1]
+  image(w, zlim=c(-1,1)*max(abs(w)), col=hcl.colors(64, "Blue-Red 3"),
+        axes=FALSE, asp=1, main=paste0("PC", j, ": ", round(100*pve[j], 1), "%"))
+}
+# mean PC1 score for each digit
+round(tapply(pca$x[,1], allm$train$labels, mean))
+```
+
+PC1 contrasts a ring (the shape of a 0) with a stroke through the centre
+(the shape of a 1), and 0 and 1 have the most extreme mean scores on PC1.
+Together the first 5 PCs explain `r round(100*sum(pve[1:5]))`% of the total
+pixel variance, so `m1` uses only part of the information in the images.
 
 # From Qinyu: New Section for my exploration:
 
