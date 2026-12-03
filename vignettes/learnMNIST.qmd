@@ -13,6 +13,7 @@ library(dslabs)
 if (!exists("allm")) allm = read_mnist()
 str(allm)
 library(irlba)
+
 pca = prcomp_irlba(allm$train$images*1.0, 5)
 pairs(pca$x[,1:5], pch=".", col=factor(allm$train$labels))
 library(cluster)
@@ -24,6 +25,41 @@ m1 = glm(y~., data=mydf, family="binomial")
 summary(m1)
 boxplot(split(predict(m1, type="response"), mydf$y))
 ```
+# From Isleta
+```{r}
+par(mfrow=c(4,4), mar=c(3,2,2,2))
+tail(order(predict(m1, type="response")), 16) -> inds
+for (i in 1:16)
+  image(im1 <- matrix(allm$train$images[inds[i],], 28)[,28:1])
+```
+
+I added a visualization of digits that the logistic regression model incorrectly classifies as digit 4.
+```{r}
+probs = predict(m1, type="response")
+wrong = which(allm$train$labels != 4 & probs >= 0.5)
+tail(wrong[order(probs[wrong])], 16) -> inds_wrong
+
+par(mfrow=c(4,4), mar=c(3,2,2,2))
+for (i in inds_wrong)
+  image(matrix(allm$train$images[i,], 28)[,28:1],
+        main=paste("Actual:", allm$train$labels[i],
+                   "Prob:", round(probs[i], 2)),
+        asp=1, axes=FALSE)
+```
+
+# Here is material from Jialing Yuan
+```{r lkprobs}
+prob <- predict(m1, type = "response")
+
+boxplot(
+  prob ~ allm$train$labels,
+  xlab = "Actual digit",
+  ylab = "Predicted probability of being 4"
+)
+```
+
+Digits 6, 7, and 9 tend to receive higher predicted probabilities of being 4, especially digit 9. This suggests that the model has more difficulty distinguishing these digits from 4.
+
 ```{r dig}
 par(mfrow=c(4,4), mar=c(0.5,0.5,0.5,0.5))
 
@@ -80,6 +116,7 @@ for (i in 1:16)
 
 par(mfrow=c(1,1))
 ```
+# From Yi Wang
 
 ```{r}
 test5 = predict(pca, newdata=allm$test$images * 1.0)
@@ -126,3 +163,79 @@ par(mfrow=c(1,1))
 
 
 
+# PR From Lynn Bi
+
+```{r newinds}
+# look at how the number of PCs (k) affect the Rand Index and AUC
+
+ks = c(2, 5, 10, 20, 30, 50)
+res = data.frame(k = ks, ARI = NA, AUC = NA)
+
+pca = prcomp_irlba(allm$train$images*1.0, max(ks))
+
+for (j in seq_along(ks)) {
+  pcs = pca$x[, 1:ks[j], drop=FALSE]
+
+  set.seed(1234)
+  cl = kmeans(pcs, 10, nstart=10, iter.max=50)
+  res$ARI[j] = mclust::adjustedRandIndex(cl$cluster, allm$train$labels)
+
+  mydf = data.frame(y = ifelse(allm$train$labels==4, 1, 0), pcs)
+  m = glm(y~., data=mydf, family="binomial")
+  p = predict(m, type="response")
+  # AUC: rank-based (Mann-Whitney) formula (note this code was suggested by GPTLuna)
+  r = rank(p); n1 = sum(mydf$y==1); n0 = sum(mydf$y==0)
+  res$AUC[j] = (sum(r[mydf$y==1]) - n1*(n1+1)/2) / (n1*n0)
+}
+res
+par(mfrow=c(1,2))
+plot(res$k, res$ARI, type="b", xlab="# PCs (k)", ylab="Adjusted Rand Index")
+plot(res$k, res$AUC, type="b", xlab="# PCs (k)", ylab="AUC")
+par(mfrow=c(1,1))
+```
+
+# Visualizing the average image of each digit - AiiiiDannnn
+
+```{r average-digits}
+par(mfrow=c(2,5), mar=c(1,1,2,1))
+
+for (d in 0:9) {
+  avg = colMeans(allm$train$images[allm$train$labels == d,])
+  image(matrix(avg, 28)[,28:1],
+        main=d, col=gray.colors(256),
+        axes=FALSE, asp=1, zlim=c(0,255))
+}
+
+par(mfrow=c(1,1))
+```
+
+# Here is material from Leo's PR
+```{r chk2}
+#library(caret) - a number of steps are not necessary
+#library(dslabs)
+if (!exists("allm")) allm = read_mnist()
+#str(allm)
+#library(irlba)
+#pca = prcomp_irlba(allm$train$images*1.0, 5)
+#pairs(pca$x[,1:5], pch=".", col=factor(allm$train$labels))
+pca1 = prcomp_irlba(allm$train$images*1.0, 10)
+plot(pca)
+plot(pca1)  # shows variance captured is substantial
+#library(cluster) - do not repeat
+#cl1 = kmeans(pca$x, 10)
+#table(cl1$cluster-1, allm$train$labels)
+
+#mydf = data.frame(y = ifelse(allm$train$labels==4, 1, 0), pca$x)
+mydf1 = data.frame(y = ifelse(allm$train$labels==4, 1, 0), pca1$x)
+#m1 = glm(y~., data=mydf, family="binomial")
+m2 = glm(y~., data=mydf1, family="binomial")
+#summary(m1)
+summary(m2)
+boxplot(split(predict(m1, type="response"), mydf$y))  # can a more concise comparison be made?
+boxplot(split(predict(m2, type="response"), mydf1$y))
+par(mfrow=c(4,4), mar=c(3,2,2,2))
+tail(order(predict(m1, type="response")), 16) -> inds
+tail(order(predict(m2, type="response")), 16) -> inds1
+for (i in 1:16)image(im2 <- matrix(allm$train$images[inds[i],], 28)[,28:1])
+for (i in 1:16)image(im2 <- matrix(allm$train$images[inds1[i],], 28)[,28:1]) # nice!
+```
